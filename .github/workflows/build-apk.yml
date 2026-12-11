@@ -1,0 +1,78 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Build arm64 debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            autoconf automake libtool libltdl-dev pkg-config \
+            zip unzip zlib1g-dev libncurses-dev libtinfo6 \
+            cmake libffi-dev libssl-dev build-essential git
+
+      - name: Install Buildozer
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install buildozer==1.6.0
+
+      - name: Build debug APK
+        env:
+          ACCEPT_SDK_LICENSE: "1"
+        run: |
+          set -o pipefail
+          buildozer -v android debug 2>&1 | tee build.log
+
+      - name: Collect APK
+        run: |
+          mkdir -p artifacts
+          apk=$(find bin -maxdepth 1 -name '*.apk' | head -n 1)
+          test -n "$apk"
+          cp "$apk" artifacts/PyCalc-arm64-debug.apk
+          sha256sum artifacts/PyCalc-arm64-debug.apk > artifacts/PyCalc-arm64-debug.apk.sha256
+          ls -lh artifacts
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PyCalc-android-apk
+          path: artifacts/
+          if-no-files-found: error
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
