@@ -12,7 +12,9 @@ source.exclude_patterns = README.md, requirements.txt, screenshot*.png
 version = 1.0.0
 
 # Kivy-only; everything else is in the Python standard library.
-requirements = python3,kivy==2.3.1
+# Pin charset-normalizer: 3.5.x publishes Android-only wheels that p4a's
+# pure-Python install step cannot install. 3.4.4 uses a universal wheel.
+requirements = python3,kivy==2.3.1,charset-normalizer==3.4.4
 
 icon.filename = %(source.dir)s/icon.png
 icon.adaptive_foreground.filename = %(source.dir)s/icon-fg.png

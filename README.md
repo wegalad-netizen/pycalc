@@ -30,20 +30,37 @@ cd ~/calculator
 python3 main.py
 ```
 
-Kivy needs a graphical display:
+Kivy needs a graphical display. On a desktop/Linux machine this just works.
 
-- On a desktop/Linux machine this just works.
-- In Termux, launch it from [Termux:X11](https://github.com/termux/termux-x11),
-  or use a VNC desktop, so `DISPLAY` is set.
-- This checkout lives in a Debian proot under Termux. There, Kivy is installed
-  for Debian's `python3` (3.13), so use **`python3 main.py`** — not the native
-  Termux `python` (3.14), which does not have Kivy installed.
-- Headless (for testing builds):
+### Native Termux
 
-  ```bash
-  Xvfb :99 -screen 0 480x900x24 &
-  DISPLAY=:99 python3 main.py
-  ```
+Kivy is available for native Termux Python from
+[TUR](https://github.com/termux-user-repository/tur):
+
+```bash
+pkg install tur-repo
+pkg install python-kivy
+pip install filetype docutils pygments Kivy-Garden
+```
+
+Open [Termux:X11](https://github.com/termux/termux-x11), then run:
+
+```bash
+cd ~/calculator
+./run-termux.sh
+```
+
+### Debian proot
+
+This checkout also runs in a Debian proot. There, Kivy is installed for
+Debian's `python3` (3.13), so use `python3 main.py`.
+
+### Headless (for testing builds)
+
+```bash
+Xvfb :99 -screen 0 480x900x24 &
+DISPLAY=:99 python3 main.py
+```
 
 If Kivy is not installed:
 
@@ -54,6 +71,32 @@ sudo apt install python3-kivy
 # Many other systems
 python3 -m pip install kivy
 ```
+
+## Android APK
+
+The repo ships a GitHub Actions workflow that builds an installable **arm64**
+debug APK on every push to `main`.
+
+1. Open the [Actions](https://github.com/wegalad-netizen/pycalc/actions) tab.
+2. Pick the latest **Build Android APK** run.
+3. Download the `PyCalc-android-apk` artifact and unzip it.
+4. Install `PyCalc-arm64-debug.apk` on your phone. Android will ask you to
+   allow installs from your browser/file manager the first time.
+
+Prebuilt APKs are also attached to
+[Releases](https://github.com/wegalad-netizen/pycalc/releases).
+
+To build it yourself on an x86_64 Linux machine with the Android SDK
+installed:
+
+```bash
+python3 -m pip install buildozer==1.6.0
+buildozer -v android debug
+```
+
+The APK is written to `bin/`. The build targets `arm64-v8a` (virtually all
+phones from the last several years); add `armeabi-v7a` to
+`android.archs` in `buildozer.spec` if you need 32-bit support.
 
 ## Keyboard shortcuts
 
