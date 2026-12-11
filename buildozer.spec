@@ -6,7 +6,7 @@ package.domain = org.pycalc
 
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas
-source.exclude_dirs = tests, bin, apk, artifacts, .buildozer, .git, .github
+source.exclude_dirs = tests, ci, bin, apk, artifacts, .buildozer, .git, .github
 source.exclude_patterns = README.md, requirements.txt, screenshot*.png
 
 version = 1.0.0

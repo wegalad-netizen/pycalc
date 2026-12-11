@@ -69,6 +69,31 @@ jobs:
           print("Patched", path)
           PY
 
+      # p4a compares charset-normalizer with charset_normalizer literally, so
+      # Kivy's dependency pulls in 3.5.3's Android-only wheel despite our pin.
+      # Clone p4a, normalize that comparison, and make Buildozer use it.
+      - name: Patch python-for-android dependency resolver
+        run: |
+          rm -rf "$RUNNER_TEMP/p4a"
+          git clone --depth 1 -b master \
+            https://github.com/kivy/python-for-android.git "$RUNNER_TEMP/p4a"
+          python ci/patch_p4a.py "$RUNNER_TEMP/p4a"
+          python - "$RUNNER_TEMP/p4a" <<'PY'
+          from pathlib import Path
+          import sys
+
+          spec = Path("buildozer.spec")
+          source = spec.read_text()
+          if "p4a.source_dir" not in source:
+              source = source.replace(
+                  "[app]\n",
+                  f"[app]\np4a.source_dir = {sys.argv[1]}\n",
+                  1,
+              )
+              spec.write_text(source)
+              print(f"Using p4a from {sys.argv[1]}")
+          PY
+
       - name: Build debug APK
         env:
           ACCEPT_SDK_LICENSE: "1"
