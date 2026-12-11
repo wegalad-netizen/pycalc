@@ -46,6 +46,29 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install buildozer==1.6.0
 
+      # Buildozer 1.6.0 picks the highest build-tools version even when it is
+      # a prerelease (38.0.0-rc1), which sdkmanager cannot install. This is
+      # fixed on Buildozer master; apply the same one-line fix here.
+      - name: Patch Buildozer build-tools selection
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import buildozer
+
+          path = Path(buildozer.__file__).parent / "targets" / "android.py"
+          source = path.read_text()
+          old = "latest_v_build_tools = sorted(available_v_build_tools)[-1]"
+          new = (
+              "latest_v_build_tools = "
+              "sorted(v for v in available_v_build_tools "
+              "if not v.is_prerelease)[-1]"
+          )
+          if old not in source:
+              raise SystemExit("Buildozer source changed; patch no longer applies")
+          path.write_text(source.replace(old, new))
+          print("Patched", path)
+          PY
+
       - name: Build debug APK
         env:
           ACCEPT_SDK_LICENSE: "1"
